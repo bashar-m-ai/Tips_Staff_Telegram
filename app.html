@@ -233,18 +233,33 @@ h1, h2, p { margin: 0; }
 .chip { animation: chip-in 0.28s var(--spring) both; }
 @keyframes press { 0% { background: var(--tint); color: var(--purple); transform: scale(1); } 30% { background: var(--purple); color: #FFFFFF; transform: scale(0.86); } 100% { background: var(--tint); color: var(--purple); transform: scale(1); } }
 .round.tap { animation: press 0.32s var(--spring); }
+/* ── Christmas: Santa hat on the logo and gentle snow. On only from 1 December to 6 January. ── */
+.hatted { position: relative; display: inline-block; line-height: 0; }
+.hat { display: none; position: absolute; width: 46px; top: -21px; right: -17px; transform: rotate(20deg); pointer-events: none; }
+.hatted-big .hat { width: 58px; top: -24px; right: -22px; }
+.xmas .hat { display: block; }
+.snow { display: none; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.xmas .snow { display: block; }
+#app { position: relative; z-index: 1; }
+.flake { position: absolute; top: -20px; color: #C3BBDC; font-size: var(--size); line-height: 1; opacity: 0.85; animation: snowfall var(--fall) linear var(--delay) infinite; }
+@keyframes snowfall {
+  from { transform: translate(0, 0) rotate(0deg); }
+  to { transform: translate(var(--drift), 112vh) rotate(240deg); }
+}
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+  .flake { top: var(--rest) !important; }
 }
 </style>
 </head>
 <body>
+<div class="snow" id="snow" aria-hidden="true"></div>
 <main id="app">
 
   <!-- 1. Home -->
   <section id="home" class="screen active">
     <div class="brand">
-      <img src="/logo.png" alt="St. Bart logo">
+      <span class="hatted"><img src="/logo.png" alt="St. Bart logo"><svg class="hat" viewBox="0 0 64 56" aria-hidden="true"><path d="M8 44 C13 23 29 7 49 8 C56 9 59 16 55 22 C49 18 41 20 37 26 C33 32 33 39 34 44 Z" fill="#D62839"/><path d="M20 30 C24 21 33 14 44 12" fill="none" stroke="#B51F2E" stroke-width="2" stroke-linecap="round"/><rect x="3" y="39" width="38" height="13" rx="6.5" fill="#FFFFFF" stroke="#E6E1F0"/><circle cx="55" cy="24" r="7.5" fill="#FFFFFF" stroke="#E6E1F0"/></svg></span>
       <div><b>St. Bart</b><span>Tips</span></div>
     </div>
     <div>
@@ -380,7 +395,7 @@ h1, h2, p { margin: 0; }
   <section id="result" class="screen">
     <div class="sheet" id="sheet">
       <div class="sheet-head">
-        <img src="/logo.png" alt="">
+        <span class="hatted hatted-big"><img src="/logo.png" alt=""><svg class="hat" viewBox="0 0 64 56" aria-hidden="true"><path d="M8 44 C13 23 29 7 49 8 C56 9 59 16 55 22 C49 18 41 20 37 26 C33 32 33 39 34 44 Z" fill="#D62839"/><path d="M20 30 C24 21 33 14 44 12" fill="none" stroke="#B51F2E" stroke-width="2" stroke-linecap="round"/><rect x="3" y="39" width="38" height="13" rx="6.5" fill="#FFFFFF" stroke="#E6E1F0"/><circle cx="55" cy="24" r="7.5" fill="#FFFFFF" stroke="#E6E1F0"/></svg></span>
         <b>St. Bart</b>
         <span id="result-date"></span>
       </div>
@@ -474,6 +489,28 @@ h1, h2, p { margin: 0; }
     }
     requestAnimationFrame(frame);
   }
+
+  // ── Christmas season (by the phone's date): 1 December to 6 January ─────
+  (function () {
+    var now = new Date();
+    var season = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
+    if (!season) return;
+    document.body.classList.add('xmas');
+    var snow = document.getElementById('snow');
+    var shapes = ['\u2744', '\u2022', '\u2745', '\u2022', '\u2022'];
+    for (var i = 0; i < 26; i++) {           // few flakes, CSS-only movement: cheap on any phone
+      var flake = document.createElement('span');
+      flake.className = 'flake';
+      flake.textContent = shapes[i % shapes.length];
+      flake.style.left = (Math.random() * 100) + '%';
+      flake.style.setProperty('--size', (shapes[i % shapes.length] === '\u2022' ? 10 + Math.random() * 8 : 12 + Math.random() * 10).toFixed(0) + 'px');
+      flake.style.setProperty('--fall', (9 + Math.random() * 9).toFixed(1) + 's');
+      flake.style.setProperty('--delay', (-Math.random() * 18).toFixed(1) + 's');
+      flake.style.setProperty('--drift', Math.round((Math.random() - 0.5) * 80) + 'px');
+      flake.style.setProperty('--rest', (Math.random() * 95).toFixed(0) + 'vh');
+      snow.appendChild(flake);
+    }
+  })();
 
   // ── Small helpers ────────────────────────────────────────────────────────
   function money(n) { return '€' + Number(n).toFixed(2); }
@@ -917,6 +954,12 @@ h1, h2, p { margin: 0; }
   // ── Picture of the result, drawn on a canvas (no libraries) ──────────────
   var logo = new Image();
   logo.src = '/logo.png';
+  var hatPicture = new Image();
+  var hatSvg = document.querySelector('.hat');
+  if (hatSvg) {
+    var hatCode = hatSvg.outerHTML.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="112" ');
+    hatPicture.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(hatCode);
+  }
 
   function fitText(ctx, text, maxWidth) {
     if (ctx.measureText(text).width <= maxWidth) return text;
@@ -946,6 +989,13 @@ h1, h2, p { margin: 0; }
 
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
     if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, W / 2 - 110, 50, 220, 220);
+    if (document.body.classList.contains('xmas') && hatPicture.complete && hatPicture.naturalWidth) {
+      ctx.save();
+      ctx.translate(W / 2 + 92, 70);
+      ctx.rotate(20 * Math.PI / 180);
+      ctx.drawImage(hatPicture, -75, -66, 150, 131);
+      ctx.restore();
+    }
 
     ctx.textAlign = 'center'; ctx.fillStyle = '#15121C'; font(700, 46);
     ctx.fillText('St. Bart', W / 2, 330);
